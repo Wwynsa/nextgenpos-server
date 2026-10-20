@@ -12,14 +12,10 @@ public class ProductQuery {
 
     private String name;
     private Integer status;
-    private Integer pageNum = 1;
-    private Integer pageSize = 10;
 
-    /** MyBatis 用的 offset，自动计算 */
-    public Integer getOffset() {
-        if (pageNum == null || pageSize == null) {
-            return 0;
-        }
-        return (pageNum - 1) * pageSize;
-    }
+    /** 页码从 1 开始，由 Service 统一兜底。 */
+    private Integer pageNum = 1;
+
+    /** 每页条数，由 Service 统一限制上限。 */
+    private Integer pageSize = 10;
 }

@@ -5,6 +5,7 @@ import cn.edu.scau.mis.dto.ProductDTO;
 import cn.edu.scau.mis.dto.ProductQuery;
 import cn.edu.scau.mis.dto.ProductVO;
 import cn.edu.scau.mis.service.ProductService;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -12,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 @Tag(name = "商品管理")
@@ -52,13 +52,18 @@ public class ProductController {
     @Operation(summary = "分页/条件查询商品列表")
     @GetMapping
     public Result<Map<String, Object>> list(ProductQuery query) {
-        List<ProductVO> list = productService.list(query);
-        int total = productService.count(query);
+        Page<ProductVO> page = productService.page(query);
         Map<String, Object> data = new HashMap<>();
-        data.put("list", list);
-        data.put("total", total);
-        data.put("pageNum", query.getPageNum());
-        data.put("pageSize", query.getPageSize());
+        data.put("list", page.getRecords());
+        data.put("total", page.getTotal());
+        data.put("pageNum", page.getCurrent());
+        data.put("pageSize", page.getSize());
         return Result.success(data);
+    }
+
+    @Operation(summary = "MyBatis-Plus 分页查询商品")
+    @GetMapping("/page")
+    public Result<Page<ProductVO>> page(ProductQuery query) {
+        return Result.success(productService.page(query));
     }
 }

@@ -3,8 +3,7 @@ package cn.edu.scau.mis.service;
 import cn.edu.scau.mis.dto.ProductDTO;
 import cn.edu.scau.mis.dto.ProductQuery;
 import cn.edu.scau.mis.dto.ProductVO;
-
-import java.util.List;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 public interface ProductService {
 
@@ -16,7 +15,5 @@ public interface ProductService {
 
     ProductVO getById(Long id);
 
-    List<ProductVO> list(ProductQuery query);
-
-    int count(ProductQuery query);
+    Page<ProductVO> page(ProductQuery query);
 }

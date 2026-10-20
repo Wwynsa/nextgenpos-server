@@ -13,7 +13,7 @@ spring:
     init:
       mode: never
 
-mybatis:
+mybatis-plus:
   mapper-locations: classpath*:mapper/**/*.xml
   type-aliases-package: cn.edu.scau.mis.entity
   configuration:

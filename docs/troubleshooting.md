@@ -69,3 +69,39 @@ MySQL 恢复后，Category 与 Product 的新增、详情、条件/分页列表�
 - 遇到 `MyBatisSystemException: null` 时，不能只看全局异常响应的 message，必须查看服务端完整异常链。
 - `Connection refused` 属于网络/数据库进程问题；如果 Mapper 未注入，通常是 Spring 创建 Bean 失败，应用往往无法正常启动。
 - 若未来确认 XML 缺失，再检查模块是否依赖了 `mybatis-spring-boot-starter`、资源是否进入 `target/classes`，以及配置是否使用 `classpath*:`。
+
+## 2026-10-20：Product 迁移 MyBatis-Plus
+
+### 依赖与配置
+
+- Spring Boot 3 项目使用 `mybatis-plus-spring-boot3-starter:3.5.7`，不能误用只面向 Spring Boot 2 的 `mybatis-plus-boot-starter`。
+- 原有 `mybatis-spring-boot-starter` 已由 MyBatis-Plus Starter 取代，避免两套 MyBatis 自动配置和依赖版本叠加。
+- 配置前缀从 `mybatis` 改为 `mybatis-plus`。原 `mybatis.mapper-locations` 不会被 MyBatis-Plus Starter 读取。
+- Category 继续使用原生 Mapper 和 XML；`classpath*:mapper/**/*.xml` 仍负责加载其 XML，因此两套写法可以在同一项目中并存。
+
+### 分页容易漏掉的配置
+
+只调用 `BaseMapper.selectPage` 并不会自动生成分页 SQL，还需要注册：
+
+```java
+MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
+interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
+```
+
+没有 `PaginationInnerInterceptor` 时，常见结果是分页对象有值，但 SQL 没有执行真正的 `LIMIT`。本次通过测试日志确认实际 SQL 包含 `LIMIT ?,?`。
+
+### 删除 ProductMapper.xml 后要 clean
+
+直接执行 `mvn test` 时，旧的 `ProductMapper.xml` 可能仍留在 `target/classes`，MyBatis-Plus 会警告：
+
+```text
+ProductMapper.insert Has been loaded by XML ...
+```
+
+原因是 Maven 的增量构建不会主动删除已经从源码中移除的资源。执行一次 `mvn clean test` 后，旧 XML 才会从产物中消失。提交和验收前应使用 clean 构建，避免陈旧 XML 与 `BaseMapper` 注入的方法冲突。
+
+### 课程对比点
+
+- Category：原生 MyBatis `Mapper + XML`，SQL 明确、可控，适合展示 MyBatis 基础。
+- Product：`BaseMapper + Page + LambdaQueryWrapper`，单表 CRUD 与动态条件代码更少，`Product::getXxx` 可借助编译期方法引用减少字段名拼写错误。
+- Product 没有继承 ActiveRecord 的 `Model`，持久化入口仍统一放在 Mapper/Service 中。
