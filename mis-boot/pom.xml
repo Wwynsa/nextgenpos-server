@@ -11,7 +11,7 @@
     <artifactId>mis-boot</artifactId>
 
     <dependencies>
-        <!-- 依赖内部的业务模块 -->
+        <!-- 依赖所有业务模块 -->
         <dependency>
             <groupId>cn.edu.scau</groupId>
             <artifactId>mis-pos</artifactId>

@@ -14,7 +14,7 @@ spring:
       mode: never
 
 mybatis:
-  mapper-locations: classpath:mapper/*.xml
+  mapper-locations: classpath*:mapper/**/*.xml
   type-aliases-package: cn.edu.scau.mis.entity
   configuration:
     map-underscore-to-camel-case: true
