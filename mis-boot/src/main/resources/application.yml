@@ -12,6 +12,10 @@ spring:
   sql:
     init:
       mode: never
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 mybatis-plus:
   mapper-locations: classpath*:mapper/**/*.xml
@@ -32,3 +36,15 @@ springdoc:
 logging:
   level:
     cn.edu.scau.mis.mapper: debug
+
+oss:
+  provider: ${OSS_PROVIDER:minio}
+  upload:
+    max-image-size-bytes: 5242880
+    product-directory: products
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    public-url: ${MINIO_PUBLIC_URL:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    bucket: ${MINIO_BUCKET:mis-images}

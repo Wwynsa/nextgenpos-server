@@ -16,6 +16,10 @@
             <groupId>cn.edu.scau</groupId>
             <artifactId>mis-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>cn.edu.scau</groupId>
+            <artifactId>mis-oss</artifactId>
+        </dependency>
         <!-- 数据库相关 -->
         <dependency>
             <groupId>com.baomidou</groupId>

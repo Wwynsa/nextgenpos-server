@@ -105,3 +105,27 @@ ProductMapper.insert Has been loaded by XML ...
 - Category：原生 MyBatis `Mapper + XML`，SQL 明确、可控，适合展示 MyBatis 基础。
 - Product：`BaseMapper + Page + LambdaQueryWrapper`，单表 CRUD 与动态条件代码更少，`Product::getXxx` 可借助编译期方法引用减少字段名拼写错误。
 - Product 没有继承 ActiveRecord 的 `Model`，持久化入口仍统一放在 Mapper/Service 中。
+
+## 2026-10-20：MinIO 接入
+
+### 独立基础设施模块需要 Spring 依赖
+
+`mis-oss` 原本是空模块。加入 `@Component`、`@ConfigurationProperties` 和 Bean 配置后，不能只引入 MinIO SDK，还需要 Spring 容器依赖。这里选择轻量的 `spring-boot-starter`，不引入 Web Starter，避免基础设施模块反向依赖 Controller/HTTP。
+
+### bucket 与对象前缀不要重复
+
+第一版把 bucket 和商品对象前缀都命名为 `products`，最终 URL 变成：
+
+```text
+http://localhost:9000/products/products/...
+```
+
+后续改为 bucket=`mis-images`、对象前缀=`products/`。bucket 负责资源大类，对象前缀负责业务子目录，URL 更清晰，也便于以后区分头像、商品图等资源。
+
+### 开发环境的公开读权限
+
+`mc anonymous set download` 是为了让开发阶段可以直接预览图片。生产环境应改为私有 bucket，并通过签名 URL、CDN 鉴权或网关控制访问，不能直接沿用公开读策略。
+
+### MinIO SDK 与 S3 协议
+
+MinIO Java SDK 使用 S3 协议。缺少 Docker 时，可以用兼容 S3 的本地测试服务验证上传、URL 访问和删除链路；正式环境仍应按 `docker-compose.yml` 启动 MinIO，确保 bucket、控制台和实际配置一致。
