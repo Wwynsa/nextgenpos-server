@@ -1,15 +1,22 @@
 package cn.edu.scau.mis.oss.minio;
 
 import cn.edu.scau.mis.oss.OssException;
+import cn.edu.scau.mis.oss.OssObjectInfo;
 import cn.edu.scau.mis.oss.OssService;
+import io.minio.ListObjectsArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
+import io.minio.Result;
+import io.minio.messages.Item;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -61,6 +68,37 @@ public class MinioOssService implements OssService {
         return trimTrailingSlash(baseUrl) + "/" + properties.getBucket() + "/" + safeObjectName;
     }
 
+    @Override
+    public List<OssObjectInfo> list(String prefix) {
+        String safePrefix = normalizePrefix(prefix);
+        List<OssObjectInfo> objects = new ArrayList<>();
+        try {
+            Iterable<Result<Item>> results = minioClient.listObjects(ListObjectsArgs.builder()
+                    .bucket(properties.getBucket())
+                    .prefix(safePrefix)
+                    .recursive(true)
+                    .build());
+            for (Result<Item> result : results) {
+                Item item = result.get();
+                if (item.isDir()) {
+                    continue;
+                }
+                objects.add(new OssObjectInfo(
+                        item.objectName(),
+                        item.size(),
+                        item.lastModified().toInstant(),
+                        getUrl(item.objectName())));
+            }
+        } catch (Exception e) {
+            throw new OssException("MinIO 文件列表查询失败", e);
+        }
+        return objects.stream()
+                .sorted(Comparator.comparing(
+                        OssObjectInfo::lastModified,
+                        Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .toList();
+    }
+
     private String normalizeObjectName(String objectName) {
         if (!StringUtils.hasText(objectName)
                 || objectName.startsWith("/")
@@ -69,6 +107,16 @@ public class MinioOssService implements OssService {
             throw new IllegalArgumentException("非法对象名称");
         }
         return objectName;
+    }
+
+    private String normalizePrefix(String prefix) {
+        if (!StringUtils.hasText(prefix)) {
+            return "";
+        }
+        if (prefix.startsWith("/") || prefix.contains("\\") || prefix.contains("..")) {
+            throw new IllegalArgumentException("非法对象前缀");
+        }
+        return prefix;
     }
 
     private String trimTrailingSlash(String value) {

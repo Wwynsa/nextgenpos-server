@@ -1,12 +1,12 @@
 package cn.edu.scau.mis.service;
 
 import cn.edu.scau.mis.common.BusinessException;
-import cn.edu.scau.mis.config.OssUploadProperties;
+import cn.edu.scau.mis.common.oss.ImageType;
+import cn.edu.scau.mis.common.oss.OssUploadProperties;
 import cn.edu.scau.mis.dto.OssUploadResponse;
 import cn.edu.scau.mis.oss.OssException;
 import cn.edu.scau.mis.oss.OssService;
 import cn.edu.scau.mis.oss.OssServiceFactory;
-import cn.edu.scau.mis.support.ImageType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

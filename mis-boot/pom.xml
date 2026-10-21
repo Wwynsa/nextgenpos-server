@@ -11,6 +11,16 @@
     <artifactId>mis-boot</artifactId>
 
     <dependencies>
+        <!-- 启动类直接使用 SpringApplication、SpringBootApplication、MapperScan -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+        </dependency>
+
         <!-- 依赖所有业务模块 -->
         <dependency>
             <groupId>cn.edu.scau</groupId>

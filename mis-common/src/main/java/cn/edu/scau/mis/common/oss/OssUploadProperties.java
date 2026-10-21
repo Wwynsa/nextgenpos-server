@@ -1,4 +1,4 @@
-package cn.edu.scau.mis.config;
+package cn.edu.scau.mis.common.oss;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;

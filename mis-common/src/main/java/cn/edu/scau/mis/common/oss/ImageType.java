@@ -1,4 +1,4 @@
-package cn.edu.scau.mis.support;
+package cn.edu.scau.mis.common.oss;
 
 import java.nio.charset.StandardCharsets;
 
@@ -47,6 +47,11 @@ public enum ImageType {
             return WEBP;
         }
         return null;
+    }
+
+    public static boolean isSupportedFileName(String fileName) {
+        return fileName != null
+                && fileName.matches("(?i).+\\.(jpe?g|png|gif|webp)$");
     }
 
     private static boolean matches(byte[] source, int offset, String expected) {

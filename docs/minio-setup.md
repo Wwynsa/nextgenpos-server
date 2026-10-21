@@ -78,6 +78,26 @@ curl -X DELETE \
   "http://localhost:8080/api/oss/images?objectName=products/2026/10/20/uuid.png"
 ```
 
+## 图片资源管理（可选任务）
+
+`mis-system` 提供集中管理图片资源的接口：
+
+```text
+GET    /api/files/images
+POST   /api/files/images
+DELETE /api/files/images?objectName=...
+```
+
+前端“图片资源”页面地址：
+
+```text
+http://localhost:5173/files
+```
+
+页面支持上传、筛选、预览、复制 URL 和删除图片。商品编辑表单中的“从文件库选择”会调用 `GET /api/files/images`，选中后直接回填主图 URL。
+
+删除图片前页面会二次确认。如果商品仍引用被删除的 URL，商品图片将无法显示。
+
 ## 上传校验
 
 - 最大文件大小：5 MB。
