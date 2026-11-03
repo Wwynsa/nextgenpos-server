@@ -13,7 +13,7 @@ public class Knife4jConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("NextGenPOS MIS Server API")
-                        .description("商品分类与商品管理接口文档")
+                        .description("商品、分类与现金收银接口文档")
                         .version("1.0.0"));
     }
 }

@@ -5,8 +5,14 @@
 
 SET NAMES utf8mb4;
 
+DELETE FROM `payment`;
+DELETE FROM `sale_item`;
+DELETE FROM `sale`;
 DELETE FROM `product`;
 DELETE FROM `category`;
+ALTER TABLE `sale` AUTO_INCREMENT = 1;
+ALTER TABLE `sale_item` AUTO_INCREMENT = 1;
+ALTER TABLE `payment` AUTO_INCREMENT = 1;
 ALTER TABLE `product` AUTO_INCREMENT = 1;
 ALTER TABLE `category` AUTO_INCREMENT = 1;
 
@@ -29,7 +35,7 @@ VALUES (1, '2000000000015', '农夫山泉天然水 550ml', '整箱 24 瓶，家�
        (3, '2000000000091', '红富士苹果 1kg', '山东烟台产区，脆甜多汁', 12.80, 200, 'kg', 1),
        (3, '2000000000107', '海南香蕉 1kg', '自然熟成，冷链直发', 9.90, 160, 'kg', 1),
        (3, '2000000000114', '有机上海青 300g', '当日采摘，冷链配送', 6.80, 90, '份', 1),
-       (3, '2000000000121', '阿根廷红虾 500g', '船冻锁鲜，规格 L1', 68.00, 40, '袋', 1),
+       (3, '2000000000121', '阿根廷红虾 500g', '船冻锁鲜，规格 L1；仅余 1 份，用于库存不足测试', 68.00, 1, '袋', 1),
        (4, '2000000000138', '维达抽纸 3 层 24 包', '整箱家庭装，柔韧不掉屑', 39.90, 320, '箱', 1),
        (4, '2000000000145', '立白洗洁精 1.5kg', '果蔬餐具可用，温和不伤手', 19.90, 240, '瓶', 1),
        (4, '2000000000152', '云南白药牙膏 150g', '清新薄荷香型', 26.50, 180, '支', 1),
