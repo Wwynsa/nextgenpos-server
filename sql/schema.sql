@@ -58,14 +58,15 @@ CREATE TABLE `sale`
 (
     `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     `sale_no`      VARCHAR(32)     NOT NULL COMMENT '业务单号，全局唯一',
-    `total_amount` DECIMAL(10, 2)  NOT NULL COMMENT '销售总金额（元）',
-    `status`       VARCHAR(16)     NOT NULL DEFAULT 'PAID' COMMENT '销售状态，本 MVP 支付成功即 PAID',
+    `total_amount` DECIMAL(10, 2)  NOT NULL DEFAULT 0.00 COMMENT '销售总金额（元）',
+    `status`       VARCHAR(16)     NOT NULL DEFAULT 'PENDING' COMMENT '销售状态：PENDING/ENDED/PAID',
     `created_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_sale_sale_no` (`sale_no`),
     KEY `idx_sale_created_at` (`created_at`),
+    KEY `idx_sale_status_created_at` (`status`, `created_at`),
     CONSTRAINT `chk_sale_total_amount` CHECK (`total_amount` >= 0),
-    CONSTRAINT `chk_sale_status` CHECK (`status` IN ('PAID'))
+    CONSTRAINT `chk_sale_status` CHECK (`status` IN ('PENDING', 'ENDED', 'PAID'))
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_general_ci COMMENT ='销售单';
