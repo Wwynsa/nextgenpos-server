@@ -5,7 +5,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-@MapperScan("cn.edu.scau.mis.mapper") // 让启动类跨模块扫描到 pos 模块里的 mapper 接口
+@MapperScan({
+        "cn.edu.scau.mis.mapper",
+        "cn.edu.scau.mis.sale.infrastructure.persistence.mapper"
+}) // 同时扫描既有商品 Mapper 与销售基础设施 Mapper
 public class MisServerApplication {
     public static void main(String[] args) {
         SpringApplication.run(MisServerApplication.class, args);
