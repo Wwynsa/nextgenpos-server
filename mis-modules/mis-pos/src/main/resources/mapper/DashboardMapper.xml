@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.scau.mis.mapper.DashboardMapper">
+
+    <resultMap id="categorySalesMap" type="cn.edu.scau.mis.dashboard.vo.CategorySalesVO">
+        <result property="categoryId" column="category_id"/>
+        <result property="categoryName" column="category_name"/>
+        <result property="salesAmount" column="sales_amount"/>
+    </resultMap>
+
+    <resultMap id="monthlySalesMap" type="cn.edu.scau.mis.dashboard.vo.MonthlySalesVO">
+        <result property="month" column="sale_month"/>
+        <result property="salesAmount" column="sales_amount"/>
+    </resultMap>
+
+    <resultMap id="categoryQuantityMap" type="cn.edu.scau.mis.dashboard.vo.CategoryQuantityVO">
+        <result property="categoryId" column="category_id"/>
+        <result property="categoryName" column="category_name"/>
+        <result property="quantity" column="quantity"/>
+    </resultMap>
+
+    <select id="sumSalesAmountByCategory" resultMap="categorySalesMap">
+        SELECT c.id              AS category_id,
+               c.name            AS category_name,
+               COALESCE(SUM(si.subtotal), 0) AS sales_amount
+        FROM payment p
+                 JOIN sale s ON s.id = p.sale_id
+                 JOIN sale_item si ON si.sale_id = s.id
+                 JOIN product pr ON pr.id = si.product_id
+                 JOIN category c ON c.id = pr.category_id
+        WHERE s.status = 'PAID'
+        <if test="startTime != null">
+          AND p.created_at &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+          AND p.created_at &lt; #{endTime}
+        </if>
+        GROUP BY c.id, c.name
+        ORDER BY sales_amount DESC, c.id ASC
+    </select>
+
+    <select id="sumSalesAmountByMonth" resultMap="monthlySalesMap">
+        SELECT MONTH(p.created_at) AS sale_month,
+               COALESCE(SUM(si.subtotal), 0) AS sales_amount
+        FROM payment p
+                 JOIN sale s ON s.id = p.sale_id
+                 JOIN sale_item si ON si.sale_id = s.id
+        WHERE s.status = 'PAID'
+          AND p.created_at &gt;= STR_TO_DATE(CONCAT(#{year}, '-01-01'), '%Y-%m-%d')
+          AND p.created_at &lt; DATE_ADD(STR_TO_DATE(CONCAT(#{year}, '-01-01'), '%Y-%m-%d'), INTERVAL 1 YEAR)
+        GROUP BY MONTH(p.created_at)
+        ORDER BY sale_month
+    </select>
+
+    <select id="sumQuantityByCategory" resultMap="categoryQuantityMap">
+        SELECT c.id                 AS category_id,
+               c.name               AS category_name,
+               COALESCE(SUM(si.quantity), 0) AS quantity
+        FROM payment p
+                 JOIN sale s ON s.id = p.sale_id
+                 JOIN sale_item si ON si.sale_id = s.id
+                 JOIN product pr ON pr.id = si.product_id
+                 JOIN category c ON c.id = pr.category_id
+        WHERE s.status = 'PAID'
+        <if test="startTime != null">
+          AND p.created_at &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+          AND p.created_at &lt; #{endTime}
+        </if>
+        GROUP BY c.id, c.name
+        ORDER BY quantity DESC, c.id ASC
+    </select>
+</mapper>

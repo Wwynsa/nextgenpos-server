@@ -103,6 +103,7 @@ CREATE TABLE `payment`
     `created_at`    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '支付时间',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_payment_sale_id` (`sale_id`),
+    KEY `idx_payment_created_at` (`created_at`, `sale_id`),
     CONSTRAINT `fk_payment_sale` FOREIGN KEY (`sale_id`) REFERENCES `sale` (`id`)
         ON DELETE CASCADE,
     CONSTRAINT `chk_payment_method` CHECK (`method` = 'CASH'),
