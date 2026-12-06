@@ -18,5 +18,6 @@ public class SaleItemPO {
     private String productName;
     private BigDecimal price;
     private Integer quantity;
+    private Integer returnedQuantity;
     private BigDecimal subtotal;
 }

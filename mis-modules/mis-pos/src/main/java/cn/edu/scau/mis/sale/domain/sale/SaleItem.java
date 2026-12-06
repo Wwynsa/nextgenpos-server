@@ -13,9 +13,18 @@ public class SaleItem {
     private final String productName;
     private final Money price;
     private int quantity;
+    private final int returnedQuantity;
     private Money subtotal;
 
-    private SaleItem(Long id, Long productId, String productName, Money price, int quantity, Money subtotal) {
+    private SaleItem(
+            Long id,
+            Long productId,
+            String productName,
+            Money price,
+            int quantity,
+            int returnedQuantity,
+            Money subtotal
+    ) {
         if (productId == null) {
             throw new SaleDomainException("商品ID不能为空");
         }
@@ -33,12 +42,21 @@ public class SaleItem {
         this.productName = productName;
         this.price = price;
         this.quantity = quantity;
+        this.returnedQuantity = returnedQuantity;
         this.subtotal = subtotal == null ? calculateSubTotal() : subtotal;
     }
 
     public static SaleItem create(ProductSnapshot product, int quantity) {
         Objects.requireNonNull(product, "商品不能为空");
-        return new SaleItem(null, product.productId(), product.productName(), product.price(), quantity, null);
+        return new SaleItem(
+                null,
+                product.productId(),
+                product.productName(),
+                product.price(),
+                quantity,
+                0,
+                null
+        );
     }
 
     public static SaleItem restore(
@@ -49,7 +67,27 @@ public class SaleItem {
             int quantity,
             Money subtotal
     ) {
-        return new SaleItem(id, productId, productName, price, quantity, subtotal);
+        return restore(id, productId, productName, price, quantity, 0, subtotal);
+    }
+
+    public static SaleItem restore(
+            Long id,
+            Long productId,
+            String productName,
+            Money price,
+            int quantity,
+            int returnedQuantity,
+            Money subtotal
+    ) {
+        return new SaleItem(
+                id,
+                productId,
+                productName,
+                price,
+                quantity,
+                returnedQuantity,
+                subtotal
+        );
     }
 
     public Money calculateSubTotal() {
@@ -91,6 +129,14 @@ public class SaleItem {
 
     public int getQuantity() {
         return quantity;
+    }
+
+    public int getReturnedQuantity() {
+        return returnedQuantity;
+    }
+
+    public int getReturnableQuantity() {
+        return quantity - returnedQuantity;
     }
 
     public Money getSubtotal() {

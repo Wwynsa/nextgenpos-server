@@ -19,4 +19,11 @@ public interface ProductMapper extends BaseMapper<Product> {
               AND stock >= #{quantity}
             """)
     int deductStock(@Param("productId") Long productId, @Param("quantity") int quantity);
+
+    @Update("""
+            UPDATE product
+            SET stock = stock + #{quantity}
+            WHERE id = #{productId}
+            """)
+    int increaseStock(@Param("productId") Long productId, @Param("quantity") int quantity);
 }

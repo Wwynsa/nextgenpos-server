@@ -6,6 +6,9 @@
 
 SET NAMES utf8mb4;
 
+DROP TABLE IF EXISTS `sale_return_item`;
+DROP TABLE IF EXISTS `sale_refund`;
+DROP TABLE IF EXISTS `sale_return`;
 DROP TABLE IF EXISTS `sale_item`;
 DROP TABLE IF EXISTS `payment`;
 DROP TABLE IF EXISTS `sale`;
@@ -79,6 +82,7 @@ CREATE TABLE `sale_item`
     `product_name` VARCHAR(128)    NOT NULL COMMENT '下单时商品名称快照',
     `price`        DECIMAL(10, 2)  NOT NULL COMMENT '下单时商品单价快照（元）',
     `quantity`     INT UNSIGNED    NOT NULL COMMENT '购买数量',
+    `returned_quantity` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '累计已退数量',
     `subtotal`     DECIMAL(10, 2)  NOT NULL COMMENT '行小计（元）',
     PRIMARY KEY (`id`),
     KEY `idx_sale_item_sale_id` (`sale_id`),
@@ -86,6 +90,8 @@ CREATE TABLE `sale_item`
     CONSTRAINT `fk_sale_item_sale` FOREIGN KEY (`sale_id`) REFERENCES `sale` (`id`)
         ON DELETE CASCADE,
     CONSTRAINT `chk_sale_item_quantity` CHECK (`quantity` > 0),
+    CONSTRAINT `chk_sale_item_returned_quantity`
+        CHECK (`returned_quantity` <= `quantity`),
     CONSTRAINT `chk_sale_item_price` CHECK (`price` >= 0),
     CONSTRAINT `chk_sale_item_subtotal` CHECK (`subtotal` >= 0)
 ) ENGINE = InnoDB
@@ -113,3 +119,63 @@ CREATE TABLE `payment`
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_general_ci COMMENT ='现金支付记录';
+
+CREATE TABLE `sale_return`
+(
+    `id`            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `return_no`     VARCHAR(32)     NOT NULL COMMENT '退货单号',
+    `sale_id`       BIGINT UNSIGNED NOT NULL COMMENT '原销售单 ID',
+    `refund_amount` DECIMAL(10, 2)  NOT NULL COMMENT '退款总额',
+    `reason`        VARCHAR(500)    NOT NULL COMMENT '退货原因',
+    `created_at`    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '退货时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sale_return_no` (`return_no`),
+    KEY `idx_sale_return_sale_id` (`sale_id`),
+    KEY `idx_sale_return_created_at` (`created_at`),
+    CONSTRAINT `fk_sale_return_sale` FOREIGN KEY (`sale_id`) REFERENCES `sale` (`id`),
+    CONSTRAINT `chk_sale_return_amount` CHECK (`refund_amount` >= 0)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_general_ci COMMENT ='销售退货单';
+
+CREATE TABLE `sale_return_item`
+(
+    `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `return_id`      BIGINT UNSIGNED NOT NULL COMMENT '退货单 ID',
+    `sale_item_id`   BIGINT UNSIGNED NOT NULL COMMENT '原销售明细 ID',
+    `product_id`     BIGINT UNSIGNED NOT NULL COMMENT '商品 ID 快照',
+    `product_name`   VARCHAR(128)    NOT NULL COMMENT '退货商品名称快照',
+    `price`          DECIMAL(10, 2)  NOT NULL COMMENT '退货单价快照',
+    `quantity`       INT UNSIGNED    NOT NULL COMMENT '退货数量',
+    `refund_subtotal` DECIMAL(10, 2) NOT NULL COMMENT '本行退款小计',
+    PRIMARY KEY (`id`),
+    KEY `idx_sale_return_item_return_id` (`return_id`),
+    KEY `idx_sale_return_item_sale_item_id` (`sale_item_id`),
+    CONSTRAINT `fk_sale_return_item_return` FOREIGN KEY (`return_id`) REFERENCES `sale_return` (`id`)
+        ON DELETE CASCADE,
+    CONSTRAINT `fk_sale_return_item_sale_item` FOREIGN KEY (`sale_item_id`) REFERENCES `sale_item` (`id`),
+    CONSTRAINT `chk_sale_return_item_quantity` CHECK (`quantity` > 0),
+    CONSTRAINT `chk_sale_return_item_subtotal` CHECK (`refund_subtotal` >= 0)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_general_ci COMMENT ='销售退货明细';
+
+CREATE TABLE `sale_refund`
+(
+    `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `return_id`   BIGINT UNSIGNED NOT NULL COMMENT '退货单 ID，一次退货一笔退款',
+    `sale_id`     BIGINT UNSIGNED NOT NULL COMMENT '原销售单 ID',
+    `method`      VARCHAR(16)     NOT NULL DEFAULT 'CASH' COMMENT '退款方式',
+    `amount`      DECIMAL(10, 2)  NOT NULL COMMENT '退款金额',
+    `refunded_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '退款时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sale_refund_return_id` (`return_id`),
+    KEY `idx_sale_refund_sale_id` (`sale_id`),
+    KEY `idx_sale_refund_refunded_at` (`refunded_at`),
+    CONSTRAINT `fk_sale_refund_return` FOREIGN KEY (`return_id`) REFERENCES `sale_return` (`id`),
+    CONSTRAINT `fk_sale_refund_sale` FOREIGN KEY (`sale_id`) REFERENCES `sale` (`id`),
+    CONSTRAINT `chk_sale_refund_method` CHECK (`method` = 'CASH'),
+    CONSTRAINT `chk_sale_refund_amount` CHECK (`amount` >= 0)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_general_ci COMMENT ='现金退款记录';

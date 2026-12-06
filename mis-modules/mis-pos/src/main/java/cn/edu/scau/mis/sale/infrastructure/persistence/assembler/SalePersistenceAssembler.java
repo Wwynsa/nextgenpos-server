@@ -33,6 +33,7 @@ public class SalePersistenceAssembler {
         po.setProductName(item.getProductName());
         po.setPrice(item.getPrice().getAmount());
         po.setQuantity(item.getQuantity());
+        po.setReturnedQuantity(item.getReturnedQuantity());
         po.setSubtotal(item.getSubtotal().getAmount());
         return po;
     }
@@ -68,6 +69,7 @@ public class SalePersistenceAssembler {
                 po.getProductName(),
                 Money.yuan(po.getPrice()),
                 po.getQuantity(),
+                po.getReturnedQuantity() == null ? 0 : po.getReturnedQuantity(),
                 Money.yuan(po.getSubtotal())
         );
     }

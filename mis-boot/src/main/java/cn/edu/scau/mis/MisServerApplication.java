@@ -7,7 +7,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 @MapperScan({
         "cn.edu.scau.mis.mapper",
-        "cn.edu.scau.mis.sale.infrastructure.persistence.mapper"
+        "cn.edu.scau.mis.sale.infrastructure.persistence.mapper",
+        "cn.edu.scau.mis.salereturn.infrastructure.persistence.mapper"
 }) // 同时扫描既有商品 Mapper 与销售基础设施 Mapper
 public class MisServerApplication {
     public static void main(String[] args) {
