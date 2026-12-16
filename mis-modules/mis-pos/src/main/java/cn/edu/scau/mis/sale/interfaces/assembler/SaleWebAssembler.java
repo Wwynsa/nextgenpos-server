@@ -1,12 +1,14 @@
 package cn.edu.scau.mis.sale.interfaces.assembler;
 
 import cn.edu.scau.mis.sale.application.result.SaleDetail;
+import cn.edu.scau.mis.sale.application.result.PaymentFlowDetail;
 import cn.edu.scau.mis.sale.domain.repository.PageResult;
 import cn.edu.scau.mis.sale.domain.sale.Payment;
 import cn.edu.scau.mis.sale.domain.sale.Sale;
 import cn.edu.scau.mis.sale.domain.sale.SaleItem;
 import cn.edu.scau.mis.sale.domain.sale.SaleStatus;
 import cn.edu.scau.mis.sale.interfaces.dto.response.PaymentResponse;
+import cn.edu.scau.mis.sale.interfaces.dto.response.MobilePaymentResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.SaleItemResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.SalePageResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.SaleResponse;
@@ -42,6 +44,21 @@ public class SaleWebAssembler {
         return new SalePageResponse<>(records, page.total(), page.pageNum(), page.pageSize());
     }
 
+    public MobilePaymentResponse toMobilePaymentResponse(PaymentFlowDetail detail) {
+        SaleDetail saleDetail = detail.saleDetail();
+        return new MobilePaymentResponse(
+                saleDetail.sale().getId(),
+                saleDetail.sale().getSaleNo(),
+                detail.attempt().method().name(),
+                detail.attempt().status().name(),
+                detail.attempt().paymentNo(),
+                detail.attempt().qrCode(),
+                detail.attempt().paymentUrl(),
+                detail.attempt().amount().getAmount(),
+                detail.attempt().message()
+        );
+    }
+
     private SaleItemResponse toItemResponse(SaleItem item) {
         return new SaleItemResponse(
                 item.getId(),
@@ -55,7 +72,9 @@ public class SaleWebAssembler {
 
     private PaymentResponse toPaymentResponse(Payment payment) {
         return new PaymentResponse(
-                payment.getMethod(),
+                payment.getMethod().name(),
+                payment.getPaymentNo(),
+                payment.getChannelTradeNo(),
                 payment.getAmount().getAmount(),
                 payment.getTendered().getAmount(),
                 payment.getChange().getAmount(),

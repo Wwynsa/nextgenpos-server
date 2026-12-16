@@ -16,6 +16,8 @@ public class PaymentPO {
     private Long id;
     private Long saleId;
     private String method;
+    private String paymentNo;
+    private String channelTradeNo;
     private BigDecimal amount;
     private BigDecimal tendered;
     private BigDecimal changeAmount;

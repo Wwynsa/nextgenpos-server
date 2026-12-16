@@ -48,3 +48,24 @@ oss:
     access-key: ${MINIO_ACCESS_KEY:minioadmin}
     secret-key: ${MINIO_SECRET_KEY:minioadmin}
     bucket: ${MINIO_BUCKET:mis-images}
+
+payment:
+  alipay:
+    # mock 可完成本地闭环测试；real 使用支付宝沙箱网关，需要环境变量提供密钥。
+    mode: ${ALIPAY_MODE:mock}
+    gateway-url: ${ALIPAY_GATEWAY:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
+    app-id: ${ALIPAY_APP_ID:}
+    merchant-private-key: ${ALIPAY_MERCHANT_PRIVATE_KEY:}
+    merchant-private-key-path: ${ALIPAY_MERCHANT_PRIVATE_KEY_PATH:}
+    notify-url: ${ALIPAY_NOTIFY_URL:}
+    return-url: ${ALIPAY_RETURN_URL:http://localhost:5173/sale/checkout}
+  wechat:
+    # 微信支付没有公开沙箱；mock 用于课程演示，真实商户配置后切换为 real。
+    mode: ${WECHAT_PAY_MODE:mock}
+    api-base-url: ${WECHAT_PAY_API_BASE_URL:https://api.mch.weixin.qq.com}
+    app-id: ${WECHAT_PAY_APP_ID:}
+    merchant-id: ${WECHAT_PAY_MERCHANT_ID:}
+    merchant-serial-no: ${WECHAT_PAY_MERCHANT_SERIAL_NO:}
+    merchant-private-key: ${WECHAT_PAY_MERCHANT_PRIVATE_KEY:}
+    merchant-private-key-path: ${WECHAT_PAY_MERCHANT_PRIVATE_KEY_PATH:}
+    notify-url: ${WECHAT_PAY_NOTIFY_URL:}

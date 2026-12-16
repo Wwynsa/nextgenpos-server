@@ -1,10 +1,15 @@
 package cn.edu.scau.mis.sale.application.service;
 
+import cn.edu.scau.mis.sale.application.payment.PaymentAdapterRegistry;
+import cn.edu.scau.mis.sale.application.payment.PaymentAttempt;
+import cn.edu.scau.mis.sale.application.payment.PaymentCommand;
 import cn.edu.scau.mis.sale.application.result.SaleDetail;
+import cn.edu.scau.mis.sale.application.result.PaymentFlowDetail;
 import cn.edu.scau.mis.sale.domain.event.DomainEventPublisher;
 import cn.edu.scau.mis.sale.domain.event.SalePaidEvent;
 import cn.edu.scau.mis.sale.domain.exception.SaleDomainException;
 import cn.edu.scau.mis.sale.domain.money.Money;
+import cn.edu.scau.mis.sale.domain.payment.PaymentMethod;
 import cn.edu.scau.mis.sale.domain.product.InventoryRepository;
 import cn.edu.scau.mis.sale.domain.product.ProductCatalogRepository;
 import cn.edu.scau.mis.sale.domain.product.ProductSnapshot;
@@ -38,6 +43,7 @@ public class SaleAppService {
     private final ProductCatalogRepository productCatalogRepository;
     private final InventoryRepository inventoryRepository;
     private final DomainEventPublisher domainEventPublisher;
+    private final PaymentAdapterRegistry paymentAdapterRegistry;
 
     @Transactional(rollbackFor = Exception.class)
     public SaleDetail makeNewSale() {
@@ -74,14 +80,63 @@ public class SaleAppService {
 
     @Transactional(rollbackFor = Exception.class)
     public SaleDetail makePayment(Long saleId, BigDecimal cashTendered) {
-        if (cashTendered == null) {
-            throw new SaleDomainException("实收金额不能为空");
-        }
-        Sale sale = requireSale(saleId);
-        Payment payment = sale.makePayment(Money.yuan(cashTendered));
+        return makePayment(saleId, PaymentMethod.CASH, cashTendered);
+    }
 
+    @Transactional(rollbackFor = Exception.class)
+    public SaleDetail makePayment(
+            Long saleId,
+            PaymentMethod method,
+            BigDecimal cashTendered
+    ) {
+        Sale sale = requireSale(saleId);
+        sale.ensurePayable();
+        PaymentCommand command = paymentCommand(sale, method, cashTendered);
+        PaymentAttempt attempt = paymentAdapterRegistry.start(command);
+        if (!attempt.succeeded()) {
+            throw new SaleDomainException(409, "该支付方式需要先创建支付订单");
+        }
+        return completePayment(sale, attempt);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public PaymentFlowDetail startMobilePayment(Long saleId, PaymentMethod method) {
+        Sale sale = requireSale(saleId);
+        sale.ensurePayable();
+        PaymentCommand command = paymentCommand(sale, method, null);
+        PaymentAttempt attempt = paymentAdapterRegistry.start(command);
+        SaleDetail saleDetail = attempt.succeeded()
+                ? completePayment(sale, attempt)
+                : new SaleDetail(sale, null);
+        return new PaymentFlowDetail(saleDetail, attempt);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public SaleDetail confirmMobilePayment(Long saleId, PaymentMethod method) {
+        Sale sale = requireSale(saleId);
+        sale.ensurePayable();
+        PaymentCommand command = paymentCommand(sale, method, null);
+        PaymentAttempt attempt = paymentAdapterRegistry.confirm(command);
+        if (!attempt.succeeded()) {
+            throw new SaleDomainException(409, "支付渠道尚未确认成功");
+        }
+        return completePayment(sale, attempt);
+    }
+
+    private SaleDetail completePayment(Sale sale, PaymentAttempt attempt) {
+        Payment payment = Payment.completed(
+                sale.getId(),
+                attempt.method(),
+                attempt.amount(),
+                attempt.tendered(),
+                attempt.change(),
+                attempt.paymentNo(),
+                attempt.channelTradeNo(),
+                attempt.paidAt()
+        );
+        sale.completePayment(payment);
         // 条件更新是并发防重的唯一数据库裁决点，必须早于扣库存和支付流水写入。
-        if (!saleRepository.markPaidIfEnded(saleId)) {
+        if (!saleRepository.markPaidIfEnded(sale.getId())) {
             throw new SaleDomainException(409, "订单状态不允许支付");
         }
         for (SaleItem item : sale.getItems()) {
@@ -97,6 +152,21 @@ public class SaleAppService {
                 payment.getPaidAt()
         ));
         return new SaleDetail(sale, payment);
+    }
+
+    private PaymentCommand paymentCommand(
+            Sale sale,
+            PaymentMethod method,
+            BigDecimal cashTendered
+    ) {
+        Money tendered = cashTendered == null ? null : Money.yuan(cashTendered);
+        return new PaymentCommand(
+                sale.getId(),
+                sale.getSaleNo(),
+                sale.getTotal(),
+                method,
+                tendered
+        );
     }
 
     @Transactional(readOnly = true)

@@ -87,15 +87,10 @@ public class Sale {
     }
 
     public Payment makePayment(Money cashTendered) {
-        if (status != SaleStatus.ENDED) {
-            if (status == SaleStatus.PENDING) {
-                throw new SaleDomainException("订单尚未结束，不能支付");
-            }
-            throw new SaleDomainException("订单已支付，不能重复支付");
-        }
         if (cashTendered == null) {
             throw new SaleDomainException("实收金额不能为空");
         }
+        requirePayable();
         if (id == null) {
             throw new SaleDomainException("销售单尚未持久化");
         }
@@ -105,9 +100,39 @@ public class Sale {
                             + " 元，实收 " + cashTendered.getAmount().toPlainString() + " 元"
             );
         }
-        Payment payment = Payment.cash(id, total, cashTendered, LocalDateTime.now());
-        status = SaleStatus.PAID;
+        Payment payment = Payment.cash(id, saleNo, total, cashTendered, LocalDateTime.now());
+        completePayment(payment);
         return payment;
+    }
+
+    public void completePayment(Payment payment) {
+        requirePayable();
+        if (id == null) {
+            throw new SaleDomainException("销售单尚未持久化");
+        }
+        if (payment == null) {
+            throw new SaleDomainException("支付记录不能为空");
+        }
+        if (!id.equals(payment.getSaleId())) {
+            throw new SaleDomainException("支付记录与销售单不匹配");
+        }
+        if (payment.getAmount().compareTo(total) != 0) {
+            throw new SaleDomainException("支付金额与销售单应付金额不一致");
+        }
+        status = SaleStatus.PAID;
+    }
+
+    public void ensurePayable() {
+        requirePayable();
+    }
+
+    private void requirePayable() {
+        if (status != SaleStatus.ENDED) {
+            if (status == SaleStatus.PENDING) {
+                throw new SaleDomainException("订单尚未结束，不能支付");
+            }
+            throw new SaleDomainException("订单已支付，不能重复支付");
+        }
     }
 
     public void assignPersistenceId(Long id) {

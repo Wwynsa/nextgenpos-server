@@ -3,12 +3,14 @@ package cn.edu.scau.mis.sale;
 import cn.edu.scau.mis.entity.Product;
 import cn.edu.scau.mis.mapper.ProductMapper;
 import cn.edu.scau.mis.sale.application.result.SaleDetail;
+import cn.edu.scau.mis.sale.application.result.PaymentFlowDetail;
 import cn.edu.scau.mis.sale.application.service.SaleAppService;
 import cn.edu.scau.mis.sale.domain.event.SalePaidEvent;
 import cn.edu.scau.mis.sale.domain.exception.SaleDomainException;
 import cn.edu.scau.mis.sale.domain.repository.PageResult;
 import cn.edu.scau.mis.sale.domain.sale.Sale;
 import cn.edu.scau.mis.sale.domain.sale.SaleStatus;
+import cn.edu.scau.mis.sale.domain.payment.PaymentMethod;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -190,6 +192,43 @@ class SaleAppServiceIntegrationTest {
                 saleAppService.findUnpaid(null, "零食", 1, 10);
         assertEquals(1, keywordPage.total());
         assertEquals(endedId, keywordPage.records().get(0).getId());
+    }
+
+    @Test
+    void shouldCompleteAlipaySandboxMockInTwoPhasesAndPersistTradeNo() {
+        Long saleId = saleAppService.makeNewSale().sale().getId();
+        saleAppService.enterItem(saleId, productA.getId(), 1);
+        saleAppService.endSale(saleId);
+
+        PaymentFlowDetail started = saleAppService.startMobilePayment(saleId, PaymentMethod.ALIPAY);
+        assertEquals("PENDING", started.attempt().status().name());
+        assertTrue(started.attempt().paymentUrl().contains("cashier"));
+        assertEquals("ENDED", jdbcTemplate.queryForObject(
+                "SELECT status FROM sale WHERE id = ?", String.class, saleId));
+        assertEquals(0, count("payment"));
+
+        SaleDetail paid = saleAppService.confirmMobilePayment(saleId, PaymentMethod.ALIPAY);
+
+        assertEquals(SaleStatus.PAID, paid.sale().getStatus());
+        assertEquals(PaymentMethod.ALIPAY, paid.payment().getMethod());
+        assertTrue(paid.payment().getChannelTradeNo() != null
+                && !paid.payment().getChannelTradeNo().isBlank());
+        assertEquals(1, count("payment"));
+        assertEquals(9, productMapper.selectById(productA.getId()).getStock());
+    }
+
+    @Test
+    void shouldCompleteWechatMockAndPersistTransactionId() {
+        Long saleId = saleAppService.makeNewSale().sale().getId();
+        saleAppService.enterItem(saleId, productB.getId(), 1);
+        saleAppService.endSale(saleId);
+
+        saleAppService.startMobilePayment(saleId, PaymentMethod.WECHAT);
+        SaleDetail paid = saleAppService.confirmMobilePayment(saleId, PaymentMethod.WECHAT);
+
+        assertEquals(PaymentMethod.WECHAT, paid.payment().getMethod());
+        assertEquals(1, count("payment"));
+        assertEquals(4, productMapper.selectById(productB.getId()).getStock());
     }
 
     private Product createProduct(String itemId, String name, String price, int stock) {

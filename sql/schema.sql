@@ -102,23 +102,27 @@ CREATE TABLE `payment`
 (
     `id`            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     `sale_id`       BIGINT UNSIGNED NOT NULL COMMENT '销售单 ID，一单一笔支付',
-    `method`        VARCHAR(16)     NOT NULL DEFAULT 'CASH' COMMENT '支付方式，本 MVP 固定 CASH',
+    `method`        VARCHAR(16)     NOT NULL DEFAULT 'CASH' COMMENT '支付方式：CASH/WECHAT/ALIPAY',
+    `payment_no`    VARCHAR(64)     NOT NULL COMMENT '本系统支付订单号',
+    `channel_trade_no` VARCHAR(64)  NULL COMMENT '第三方支付订单号：支付宝交易号/微信支付单号',
     `amount`        DECIMAL(10, 2)  NOT NULL COMMENT '应付金额（元）',
-    `tendered`      DECIMAL(10, 2)  NOT NULL COMMENT '实收现金（元）',
+    `tendered`      DECIMAL(10, 2)  NOT NULL COMMENT '实收金额（移动支付等于应付金额）',
     `change_amount` DECIMAL(10, 2)  NOT NULL COMMENT '找零金额（元）',
     `created_at`    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '支付时间',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_payment_sale_id` (`sale_id`),
+    UNIQUE KEY `uk_payment_payment_no` (`payment_no`),
+    UNIQUE KEY `uk_payment_channel_trade_no` (`channel_trade_no`),
     KEY `idx_payment_created_at` (`created_at`, `sale_id`),
     CONSTRAINT `fk_payment_sale` FOREIGN KEY (`sale_id`) REFERENCES `sale` (`id`)
         ON DELETE CASCADE,
-    CONSTRAINT `chk_payment_method` CHECK (`method` = 'CASH'),
+    CONSTRAINT `chk_payment_method` CHECK (`method` IN ('CASH', 'WECHAT', 'ALIPAY')),
     CONSTRAINT `chk_payment_amount` CHECK (`amount` >= 0),
     CONSTRAINT `chk_payment_tendered` CHECK (`tendered` >= `amount`),
     CONSTRAINT `chk_payment_change_amount` CHECK (`change_amount` >= 0)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
-  COLLATE = utf8mb4_general_ci COMMENT ='现金支付记录';
+  COLLATE = utf8mb4_general_ci COMMENT ='销售支付记录';
 
 CREATE TABLE `sale_return`
 (

@@ -2,13 +2,17 @@ package cn.edu.scau.mis.sale.interfaces.web;
 
 import cn.edu.scau.mis.common.Result;
 import cn.edu.scau.mis.sale.application.result.SaleDetail;
+import cn.edu.scau.mis.sale.application.result.PaymentFlowDetail;
 import cn.edu.scau.mis.sale.application.service.SaleAppService;
 import cn.edu.scau.mis.sale.domain.repository.PageResult;
 import cn.edu.scau.mis.sale.domain.sale.Sale;
 import cn.edu.scau.mis.sale.domain.sale.SaleStatus;
+import cn.edu.scau.mis.sale.domain.payment.PaymentMethod;
 import cn.edu.scau.mis.sale.interfaces.assembler.SaleWebAssembler;
 import cn.edu.scau.mis.sale.interfaces.dto.request.EnterItemRequest;
 import cn.edu.scau.mis.sale.interfaces.dto.request.MakePaymentRequest;
+import cn.edu.scau.mis.sale.interfaces.dto.request.MobilePaymentRequest;
+import cn.edu.scau.mis.sale.interfaces.dto.response.MobilePaymentResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.SalePageResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.SaleResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.UnpaidSaleResponse;
@@ -61,14 +65,35 @@ public class SaleController {
         return Result.success("订单已结束", assembler.toResponse(detail));
     }
 
-    @Operation(summary = "makePayment：现金支付")
+    @Operation(summary = "makePayment：现金收款（兼容旧请求）")
     @PostMapping("/{saleId}/payment")
     public Result<SaleResponse> makePayment(
             @PathVariable Long saleId,
             @Valid @RequestBody MakePaymentRequest request
     ) {
-        SaleDetail detail = saleAppService.makePayment(saleId, request.cashTendered());
+        PaymentMethod method = request.method() == null ? PaymentMethod.CASH : request.method();
+        SaleDetail detail = saleAppService.makePayment(saleId, method, request.cashTendered());
         return Result.success("收款成功", assembler.toResponse(detail));
+    }
+
+    @Operation(summary = "startMobilePayment：创建微信/支付宝支付订单")
+    @PostMapping("/{saleId}/payment/mobile")
+    public Result<MobilePaymentResponse> startMobilePayment(
+            @PathVariable Long saleId,
+            @Valid @RequestBody MobilePaymentRequest request
+    ) {
+        PaymentFlowDetail detail = saleAppService.startMobilePayment(saleId, request.method());
+        return Result.success("支付订单已创建", assembler.toMobilePaymentResponse(detail));
+    }
+
+    @Operation(summary = "confirmMobilePayment：主动查询渠道并确认支付")
+    @PostMapping("/{saleId}/payment/mobile/confirm")
+    public Result<SaleResponse> confirmMobilePayment(
+            @PathVariable Long saleId,
+            @Valid @RequestBody MobilePaymentRequest request
+    ) {
+        SaleDetail detail = saleAppService.confirmMobilePayment(saleId, request.method());
+        return Result.success("支付成功", assembler.toResponse(detail));
     }
 
     @Operation(summary = "查询未支付订单列表")

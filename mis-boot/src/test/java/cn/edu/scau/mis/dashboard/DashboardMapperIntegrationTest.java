@@ -127,10 +127,10 @@ class DashboardMapperIntegrationTest {
         createSaleItem(saleId, product, quantity);
         jdbcTemplate.update("""
                         INSERT INTO payment
-                            (sale_id, method, amount, tendered, change_amount, created_at)
-                        VALUES (?, 'CASH', ?, ?, 0, ?)
+                            (sale_id, method, payment_no, amount, tendered, change_amount, created_at)
+                        VALUES (?, 'CASH', ?, ?, ?, 0, ?)
                         """,
-                saleId, total, total, paidAt
+                saleId, "CASH-" + saleNo, total, total, paidAt
         );
     }
 

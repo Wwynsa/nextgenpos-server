@@ -4,6 +4,7 @@ import cn.edu.scau.mis.sale.domain.exception.SaleDomainException;
 import cn.edu.scau.mis.sale.domain.money.Money;
 import cn.edu.scau.mis.sale.domain.product.ProductSnapshot;
 import cn.edu.scau.mis.sale.domain.sale.Payment;
+import cn.edu.scau.mis.sale.domain.payment.PaymentMethod;
 import cn.edu.scau.mis.sale.domain.sale.Sale;
 import cn.edu.scau.mis.sale.domain.sale.SaleItem;
 import cn.edu.scau.mis.sale.domain.sale.SaleStatus;
@@ -72,6 +73,8 @@ class SaleDomainTest {
         assertEquals(SaleStatus.PAID, sale.getStatus());
         assertEquals(Money.yuan(new BigDecimal("43.35")), payment.getAmount());
         assertEquals(Money.yuan(new BigDecimal("6.65")), payment.getChange());
+        assertEquals(PaymentMethod.CASH, payment.getMethod());
+        assertEquals("CASH-" + sale.getSaleNo(), payment.getPaymentNo());
         assertThrows(SaleDomainException.class, () -> sale.addItem(SaleItem.create(water, 1)));
         assertThrows(SaleDomainException.class, sale::end);
         assertThrows(SaleDomainException.class,

@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 
 public record PaymentResponse(
         String method,
+        String paymentOrderNo,
+        String channelTradeNo,
         BigDecimal amount,
         BigDecimal cashTendered,
         BigDecimal changeAmount,

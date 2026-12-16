@@ -214,6 +214,32 @@ class SaleControllerTest {
         assertEquals(0, count("sale_item"));
     }
 
+    @Test
+    void shouldCreateAndConfirmAlipayOrderThroughApi() throws Exception {
+        long saleId = createSale();
+        addItem(saleId, productA.getId(), 1);
+        mockMvc.perform(post("/api/sales/{id}/end", saleId))
+                .andExpect(jsonPath("$.data.status").value("ENDED"));
+
+        mockMvc.perform(post("/api/sales/{id}/payment/mobile", saleId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("method", "ALIPAY"))))
+                .andExpect(jsonPath("$.data.method").value("ALIPAY"))
+                .andExpect(jsonPath("$.data.state").value("PENDING"))
+                .andExpect(jsonPath("$.data.paymentUrl").isNotEmpty());
+        assertEquals("ENDED", saleStatus(saleId));
+        assertEquals(0, count("payment"));
+
+        mockMvc.perform(post("/api/sales/{id}/payment/mobile/confirm", saleId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("method", "ALIPAY"))))
+                .andExpect(jsonPath("$.data.status").value("PAID"))
+                .andExpect(jsonPath("$.data.payment.method").value("ALIPAY"))
+                .andExpect(jsonPath("$.data.payment.channelTradeNo").isNotEmpty());
+        assertEquals("PAID", saleStatus(saleId));
+        assertEquals(1, count("payment"));
+    }
+
     private long createSale() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/sales"))
                 .andExpect(status().isOk())

@@ -1,6 +1,7 @@
 package cn.edu.scau.mis.sale.infrastructure.persistence.assembler;
 
 import cn.edu.scau.mis.sale.domain.money.Money;
+import cn.edu.scau.mis.sale.domain.payment.PaymentMethod;
 import cn.edu.scau.mis.sale.domain.sale.Payment;
 import cn.edu.scau.mis.sale.domain.sale.Sale;
 import cn.edu.scau.mis.sale.domain.sale.SaleItem;
@@ -42,7 +43,9 @@ public class SalePersistenceAssembler {
         PaymentPO po = new PaymentPO();
         po.setId(payment.getId());
         po.setSaleId(payment.getSaleId());
-        po.setMethod(payment.getMethod());
+        po.setMethod(payment.getMethod().name());
+        po.setPaymentNo(payment.getPaymentNo());
+        po.setChannelTradeNo(payment.getChannelTradeNo());
         po.setAmount(payment.getAmount().getAmount());
         po.setTendered(payment.getTendered().getAmount());
         po.setChangeAmount(payment.getChange().getAmount());
@@ -78,10 +81,12 @@ public class SalePersistenceAssembler {
         return Payment.restore(
                 po.getId(),
                 po.getSaleId(),
-                po.getMethod(),
+                PaymentMethod.valueOf(po.getMethod()),
                 Money.yuan(po.getAmount()),
                 Money.yuan(po.getTendered()),
                 Money.yuan(po.getChangeAmount()),
+                po.getPaymentNo(),
+                po.getChannelTradeNo(),
                 po.getCreatedAt()
         );
     }
