@@ -2,6 +2,7 @@ package cn.edu.scau.mis.sale.infrastructure.persistence.repository;
 
 import cn.edu.scau.mis.sale.domain.exception.SaleDomainException;
 import cn.edu.scau.mis.sale.domain.money.Money;
+import cn.edu.scau.mis.sale.domain.pricing.PricingResult;
 import cn.edu.scau.mis.sale.domain.repository.PageResult;
 import cn.edu.scau.mis.sale.domain.repository.SaleRepository;
 import cn.edu.scau.mis.sale.domain.repository.UnpaidSaleQuery;
@@ -57,7 +58,11 @@ public class MybatisSaleRepository implements SaleRepository {
 
     @Override
     public void updatePending(Sale sale) {
-        if (saleMapper.updatePendingTotal(sale.getId(), sale.getTotal().getAmount()) != 1) {
+        if (saleMapper.updatePendingTotal(
+                sale.getId(),
+                sale.getOriginalTotal().getAmount(),
+                sale.getTotal().getAmount()
+        ) != 1) {
             throw new SaleDomainException(409, "订单状态已变化，不能修改");
         }
         for (SaleItem item : sale.getItems()) {
@@ -75,7 +80,19 @@ public class MybatisSaleRepository implements SaleRepository {
 
     @Override
     public boolean endIfPending(Long saleId, Money total) {
-        return saleMapper.endIfPending(saleId, total.getAmount()) == 1;
+        return saleMapper.endIfPending(saleId, total.getAmount(), total.getAmount()) == 1;
+    }
+
+    @Override
+    public boolean applyPricingIfEnded(Long saleId, PricingResult pricing) {
+        return saleMapper.applyPricingIfEnded(
+                saleId,
+                pricing.strategyCode(),
+                pricing.strategyName(),
+                pricing.discountAmount().getAmount(),
+                pricing.finalAmount().getAmount(),
+                pricing.finalAmount().getAmount()
+        ) == 1;
     }
 
     @Override

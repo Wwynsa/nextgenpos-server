@@ -54,6 +54,13 @@ public final class Money {
         return new Money(amount.multiply(BigDecimal.valueOf(quantity)), currency);
     }
 
+    public Money multiply(BigDecimal factor) {
+        if (factor == null || factor.signum() < 0) {
+            throw new SaleDomainException("金额系数必须为非负数");
+        }
+        return new Money(amount.multiply(factor), currency);
+    }
+
     public boolean isAtLeast(Money other) {
         requireSameCurrency(other);
         return amount.compareTo(other.amount) >= 0;

@@ -3,6 +3,7 @@ package cn.edu.scau.mis.sale.application.service;
 import cn.edu.scau.mis.sale.application.payment.PaymentAdapterRegistry;
 import cn.edu.scau.mis.sale.application.payment.PaymentAttempt;
 import cn.edu.scau.mis.sale.application.payment.PaymentCommand;
+import cn.edu.scau.mis.sale.application.pricing.PricingStrategyCatalog;
 import cn.edu.scau.mis.sale.application.result.SaleDetail;
 import cn.edu.scau.mis.sale.application.result.PaymentFlowDetail;
 import cn.edu.scau.mis.sale.domain.event.DomainEventPublisher;
@@ -10,6 +11,7 @@ import cn.edu.scau.mis.sale.domain.event.SalePaidEvent;
 import cn.edu.scau.mis.sale.domain.exception.SaleDomainException;
 import cn.edu.scau.mis.sale.domain.money.Money;
 import cn.edu.scau.mis.sale.domain.payment.PaymentMethod;
+import cn.edu.scau.mis.sale.domain.pricing.PricingResult;
 import cn.edu.scau.mis.sale.domain.product.InventoryRepository;
 import cn.edu.scau.mis.sale.domain.product.ProductCatalogRepository;
 import cn.edu.scau.mis.sale.domain.product.ProductSnapshot;
@@ -30,6 +32,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -44,6 +47,7 @@ public class SaleAppService {
     private final InventoryRepository inventoryRepository;
     private final DomainEventPublisher domainEventPublisher;
     private final PaymentAdapterRegistry paymentAdapterRegistry;
+    private final PricingStrategyCatalog pricingStrategyCatalog;
 
     @Transactional(rollbackFor = Exception.class)
     public SaleDetail makeNewSale() {
@@ -80,7 +84,7 @@ public class SaleAppService {
 
     @Transactional(rollbackFor = Exception.class)
     public SaleDetail makePayment(Long saleId, BigDecimal cashTendered) {
-        return makePayment(saleId, PaymentMethod.CASH, cashTendered);
+        return makePayment(saleId, PaymentMethod.CASH, cashTendered, null);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -89,8 +93,19 @@ public class SaleAppService {
             PaymentMethod method,
             BigDecimal cashTendered
     ) {
+        return makePayment(saleId, method, cashTendered, null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public SaleDetail makePayment(
+            Long saleId,
+            PaymentMethod method,
+            BigDecimal cashTendered,
+            String pricingStrategyCode
+    ) {
         Sale sale = requireSale(saleId);
         sale.ensurePayable();
+        applyPricing(sale, pricingStrategyCode);
         PaymentCommand command = paymentCommand(sale, method, cashTendered);
         PaymentAttempt attempt = paymentAdapterRegistry.start(command);
         if (!attempt.succeeded()) {
@@ -101,8 +116,18 @@ public class SaleAppService {
 
     @Transactional(rollbackFor = Exception.class)
     public PaymentFlowDetail startMobilePayment(Long saleId, PaymentMethod method) {
+        return startMobilePayment(saleId, method, null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public PaymentFlowDetail startMobilePayment(
+            Long saleId,
+            PaymentMethod method,
+            String pricingStrategyCode
+    ) {
         Sale sale = requireSale(saleId);
         sale.ensurePayable();
+        applyPricing(sale, pricingStrategyCode);
         PaymentCommand command = paymentCommand(sale, method, null);
         PaymentAttempt attempt = paymentAdapterRegistry.start(command);
         SaleDetail saleDetail = attempt.succeeded()
@@ -113,8 +138,18 @@ public class SaleAppService {
 
     @Transactional(rollbackFor = Exception.class)
     public SaleDetail confirmMobilePayment(Long saleId, PaymentMethod method) {
+        return confirmMobilePayment(saleId, method, null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public SaleDetail confirmMobilePayment(
+            Long saleId,
+            PaymentMethod method,
+            String pricingStrategyCode
+    ) {
         Sale sale = requireSale(saleId);
         sale.ensurePayable();
+        validatePricingForConfirmation(sale, pricingStrategyCode);
         PaymentCommand command = paymentCommand(sale, method, null);
         PaymentAttempt attempt = paymentAdapterRegistry.confirm(command);
         if (!attempt.succeeded()) {
@@ -152,6 +187,42 @@ public class SaleAppService {
                 payment.getPaidAt()
         ));
         return new SaleDetail(sale, payment);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PricingResult> getPricingOptions(Long saleId) {
+        Sale sale = requireSale(saleId);
+        sale.ensurePayable();
+        return pricingStrategyCatalog.options(sale.getOriginalTotal(), LocalDateTime.now());
+    }
+
+    private void applyPricing(Sale sale, String strategyCode) {
+        PricingResult result = pricingStrategyCatalog.resolve(
+                strategyCode,
+                sale.getOriginalTotal(),
+                LocalDateTime.now()
+        );
+        sale.applyPricing(result);
+        if (!saleRepository.applyPricingIfEnded(sale.getId(), result)) {
+            throw new SaleDomainException(409, "订单状态已变化，不能应用优惠");
+        }
+    }
+
+    private void validatePricingForConfirmation(Sale sale, String requestedCode) {
+        String code = requestedCode == null || requestedCode.isBlank()
+                ? sale.getPricing().strategyCode()
+                : requestedCode;
+        if (!code.equals(sale.getPricing().strategyCode())) {
+            throw new SaleDomainException(409, "支付订单创建后不能更换优惠策略");
+        }
+        PricingResult latest = pricingStrategyCatalog.resolve(
+                code,
+                sale.getOriginalTotal(),
+                LocalDateTime.now()
+        );
+        if (latest.finalAmount().compareTo(sale.getTotal()) != 0) {
+            throw new SaleDomainException(409, "优惠活动状态已变化，请取消后重新选择优惠");
+        }
     }
 
     private PaymentCommand paymentCommand(

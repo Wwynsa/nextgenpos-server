@@ -2,6 +2,7 @@ package cn.edu.scau.mis.sale.infrastructure.persistence.assembler;
 
 import cn.edu.scau.mis.sale.domain.money.Money;
 import cn.edu.scau.mis.sale.domain.payment.PaymentMethod;
+import cn.edu.scau.mis.sale.domain.pricing.PricingResult;
 import cn.edu.scau.mis.sale.domain.sale.Payment;
 import cn.edu.scau.mis.sale.domain.sale.Sale;
 import cn.edu.scau.mis.sale.domain.sale.SaleItem;
@@ -20,7 +21,15 @@ public class SalePersistenceAssembler {
         SalePO po = new SalePO();
         po.setId(sale.getId());
         po.setSaleNo(sale.getSaleNo());
+        po.setOriginalAmount(sale.getOriginalTotal().getAmount());
         po.setTotalAmount(sale.getTotal().getAmount());
+        po.setPricingStrategyCode(sale.getPricing().strategyCode());
+        po.setPricingStrategyName(sale.getPricing().strategyName());
+        po.setDiscountAmount(sale.getPricing().discountAmount().getAmount());
+        po.setDiscountedAmount(sale.getPricing().finalAmount().getAmount());
+        po.setFinalAmount(sale.getStatus() == SaleStatus.PAID
+                ? sale.getFinalPaymentAmount().getAmount()
+                : null);
         po.setStatus(sale.getStatus().name());
         po.setCreatedAt(sale.getCreatedAt());
         return po;
@@ -59,7 +68,17 @@ public class SalePersistenceAssembler {
                 po.getId(),
                 po.getSaleNo(),
                 items,
+                Money.yuan(po.getOriginalAmount()),
                 Money.yuan(po.getTotalAmount()),
+                new PricingResult(
+                        po.getPricingStrategyCode(),
+                        po.getPricingStrategyName(),
+                        Money.yuan(po.getOriginalAmount()),
+                        Money.yuan(po.getDiscountAmount()),
+                        Money.yuan(po.getDiscountedAmount()),
+                        po.getPricingStrategyCode() + " 定价快照"
+                ),
+                po.getFinalAmount() == null ? null : Money.yuan(po.getFinalAmount()),
                 SaleStatus.valueOf(po.getStatus()),
                 po.getCreatedAt()
         );

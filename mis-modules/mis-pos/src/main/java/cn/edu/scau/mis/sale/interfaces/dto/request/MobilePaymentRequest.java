@@ -8,6 +8,9 @@ import jakarta.validation.constraints.NotNull;
 public record MobilePaymentRequest(
         @Schema(description = "支付方式：WECHAT 或 ALIPAY", example = "ALIPAY")
         @NotNull(message = "支付方式不能为空")
-        PaymentMethod method
+        PaymentMethod method,
+
+        @Schema(description = "优惠策略编码；创建支付订单时传入", example = "BEST_PRICE")
+        String pricingStrategyCode
 ) {
 }

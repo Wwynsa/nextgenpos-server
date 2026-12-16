@@ -240,6 +240,36 @@ class SaleControllerTest {
         assertEquals(1, count("payment"));
     }
 
+    @Test
+    void shouldListPricingOptionsAndPersistBestPriceOnCashPayment() throws Exception {
+        long saleId = createSale();
+        addItem(saleId, productA.getId(), 10);
+        mockMvc.perform(post("/api/sales/{id}/end", saleId));
+
+        mockMvc.perform(get("/api/sales/{id}/pricing-options", saleId))
+                .andExpect(jsonPath("$.data.length()").value(4))
+                .andExpect(jsonPath("$.data[0].strategyCode").value("ORIGINAL"))
+                .andExpect(jsonPath("$.data[1].strategyCode").value("FIXED_DISCOUNT"))
+                .andExpect(jsonPath("$.data[2].strategyCode").value("FULL_REDUCTION"))
+                .andExpect(jsonPath("$.data[3].strategyCode").value("BEST_PRICE"))
+                .andExpect(jsonPath("$.data[3].finalAmount").value(103.40));
+
+        mockMvc.perform(post("/api/sales/{id}/payment", saleId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "method", "CASH",
+                                "cashTendered", new BigDecimal("200.00"),
+                                "pricingStrategyCode", "BEST_PRICE"
+                        ))))
+                .andExpect(jsonPath("$.data.status").value("PAID"))
+                .andExpect(jsonPath("$.data.originalAmount").value(123.40))
+                .andExpect(jsonPath("$.data.discountAmount").value(20.00))
+                .andExpect(jsonPath("$.data.discountedAmount").value(103.40))
+                .andExpect(jsonPath("$.data.finalPaymentAmount").value(103.40))
+                .andExpect(jsonPath("$.data.pricingStrategyCode").value("BEST_PRICE"))
+                .andExpect(jsonPath("$.data.payment.amount").value(103.40));
+    }
+
     private long createSale() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/sales"))
                 .andExpect(status().isOk())

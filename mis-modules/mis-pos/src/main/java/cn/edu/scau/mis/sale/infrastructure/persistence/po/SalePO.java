@@ -16,6 +16,12 @@ public class SalePO {
     private Long id;
     private String saleNo;
     private BigDecimal totalAmount;
+    private BigDecimal originalAmount;
+    private String pricingStrategyCode;
+    private String pricingStrategyName;
+    private BigDecimal discountAmount;
+    private BigDecimal discountedAmount;
+    private BigDecimal finalAmount;
     private String status;
     private LocalDateTime createdAt;
 }

@@ -11,6 +11,7 @@ import cn.edu.scau.mis.sale.domain.repository.PageResult;
 import cn.edu.scau.mis.sale.domain.sale.Sale;
 import cn.edu.scau.mis.sale.domain.sale.SaleStatus;
 import cn.edu.scau.mis.sale.domain.payment.PaymentMethod;
+import cn.edu.scau.mis.sale.domain.pricing.BestPriceCompositeStrategy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -229,6 +230,36 @@ class SaleAppServiceIntegrationTest {
         assertEquals(PaymentMethod.WECHAT, paid.payment().getMethod());
         assertEquals(1, count("payment"));
         assertEquals(4, productMapper.selectById(productB.getId()).getStock());
+    }
+
+    @Test
+    void shouldApplyBestPriceCompositeAndPersistPricingSnapshot() {
+        Long saleId = saleAppService.makeNewSale().sale().getId();
+        saleAppService.enterItem(saleId, productA.getId(), 10);
+        saleAppService.endSale(saleId);
+
+        var options = saleAppService.getPricingOptions(saleId);
+        assertEquals(4, options.size());
+        assertEquals(BestPriceCompositeStrategy.CODE, options.get(3).strategyCode());
+        assertEquals(new BigDecimal("103.40"), options.get(3).finalAmount().getAmount());
+
+        SaleDetail paid = saleAppService.makePayment(
+                saleId,
+                PaymentMethod.CASH,
+                new BigDecimal("200.00"),
+                BestPriceCompositeStrategy.CODE
+        );
+
+        assertEquals(new BigDecimal("123.40"), paid.sale().getOriginalTotal().getAmount());
+        assertEquals(new BigDecimal("20.00"), paid.sale().getPricing().discountAmount().getAmount());
+        assertEquals(new BigDecimal("103.40"), paid.sale().getTotal().getAmount());
+        assertEquals(BestPriceCompositeStrategy.CODE, paid.sale().getPricing().strategyCode());
+        assertEquals(new BigDecimal("96.60"), paid.payment().getChange().getAmount());
+        assertEquals(new BigDecimal("103.40"), jdbcTemplate.queryForObject(
+                "SELECT final_amount FROM sale WHERE id = ?",
+                BigDecimal.class,
+                saleId
+        ));
     }
 
     private Product createProduct(String itemId, String name, String price, int stock) {

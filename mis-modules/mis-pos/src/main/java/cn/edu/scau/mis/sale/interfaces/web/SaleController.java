@@ -13,6 +13,7 @@ import cn.edu.scau.mis.sale.interfaces.dto.request.EnterItemRequest;
 import cn.edu.scau.mis.sale.interfaces.dto.request.MakePaymentRequest;
 import cn.edu.scau.mis.sale.interfaces.dto.request.MobilePaymentRequest;
 import cn.edu.scau.mis.sale.interfaces.dto.response.MobilePaymentResponse;
+import cn.edu.scau.mis.sale.interfaces.dto.response.PricingOptionResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.SalePageResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.SaleResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.UnpaidSaleResponse;
@@ -27,6 +28,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @Tag(name = "销售收银")
 @RestController
@@ -72,7 +75,12 @@ public class SaleController {
             @Valid @RequestBody MakePaymentRequest request
     ) {
         PaymentMethod method = request.method() == null ? PaymentMethod.CASH : request.method();
-        SaleDetail detail = saleAppService.makePayment(saleId, method, request.cashTendered());
+        SaleDetail detail = saleAppService.makePayment(
+                saleId,
+                method,
+                request.cashTendered(),
+                request.pricingStrategyCode()
+        );
         return Result.success("收款成功", assembler.toResponse(detail));
     }
 
@@ -82,7 +90,11 @@ public class SaleController {
             @PathVariable Long saleId,
             @Valid @RequestBody MobilePaymentRequest request
     ) {
-        PaymentFlowDetail detail = saleAppService.startMobilePayment(saleId, request.method());
+        PaymentFlowDetail detail = saleAppService.startMobilePayment(
+                saleId,
+                request.method(),
+                request.pricingStrategyCode()
+        );
         return Result.success("支付订单已创建", assembler.toMobilePaymentResponse(detail));
     }
 
@@ -92,8 +104,21 @@ public class SaleController {
             @PathVariable Long saleId,
             @Valid @RequestBody MobilePaymentRequest request
     ) {
-        SaleDetail detail = saleAppService.confirmMobilePayment(saleId, request.method());
+        SaleDetail detail = saleAppService.confirmMobilePayment(
+                saleId,
+                request.method(),
+                request.pricingStrategyCode()
+        );
         return Result.success("支付成功", assembler.toResponse(detail));
+    }
+
+    @Operation(summary = "查询当前订单可用的优惠策略及自动计算结果")
+    @GetMapping("/{saleId}/pricing-options")
+    public Result<List<PricingOptionResponse>> pricingOptions(@PathVariable Long saleId) {
+        List<PricingOptionResponse> options = saleAppService.getPricingOptions(saleId).stream()
+                .map(assembler::toPricingOptionResponse)
+                .toList();
+        return Result.success(options);
     }
 
     @Operation(summary = "查询未支付订单列表")

@@ -7,8 +7,10 @@ import cn.edu.scau.mis.sale.domain.sale.Payment;
 import cn.edu.scau.mis.sale.domain.sale.Sale;
 import cn.edu.scau.mis.sale.domain.sale.SaleItem;
 import cn.edu.scau.mis.sale.domain.sale.SaleStatus;
+import cn.edu.scau.mis.sale.domain.pricing.PricingResult;
 import cn.edu.scau.mis.sale.interfaces.dto.response.PaymentResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.MobilePaymentResponse;
+import cn.edu.scau.mis.sale.interfaces.dto.response.PricingOptionResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.SaleItemResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.SalePageResponse;
 import cn.edu.scau.mis.sale.interfaces.dto.response.SaleResponse;
@@ -27,7 +29,13 @@ public class SaleWebAssembler {
                 sale.getId(),
                 sale.getSaleNo(),
                 sale.getStatus().name(),
+                sale.getOriginalTotal().getAmount(),
                 sale.getTotal().getAmount(),
+                sale.getPricing().strategyCode(),
+                sale.getPricing().strategyName(),
+                sale.getPricing().discountAmount().getAmount(),
+                sale.getPricing().finalAmount().getAmount(),
+                sale.getFinalPaymentAmount().getAmount(),
                 sale.getCreatedAt(),
                 sale.getStatus() == SaleStatus.PENDING,
                 sale.getStatus() == SaleStatus.PENDING && !sale.getItems().isEmpty(),
@@ -56,6 +64,17 @@ public class SaleWebAssembler {
                 detail.attempt().paymentUrl(),
                 detail.attempt().amount().getAmount(),
                 detail.attempt().message()
+        );
+    }
+
+    public PricingOptionResponse toPricingOptionResponse(PricingResult result) {
+        return new PricingOptionResponse(
+                result.strategyCode(),
+                result.strategyName(),
+                result.originalAmount().getAmount(),
+                result.discountAmount().getAmount(),
+                result.finalAmount().getAmount(),
+                result.detail()
         );
     }
 

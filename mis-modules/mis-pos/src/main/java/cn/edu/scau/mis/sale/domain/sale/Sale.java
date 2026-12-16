@@ -2,6 +2,7 @@ package cn.edu.scau.mis.sale.domain.sale;
 
 import cn.edu.scau.mis.sale.domain.exception.SaleDomainException;
 import cn.edu.scau.mis.sale.domain.money.Money;
+import cn.edu.scau.mis.sale.domain.pricing.PricingResult;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -12,7 +13,10 @@ public class Sale {
     private Long id;
     private final String saleNo;
     private final List<SaleItem> items;
+    private Money originalTotal;
     private Money total;
+    private PricingResult pricing;
+    private Money finalPaymentAmount;
     private SaleStatus status;
     private final LocalDateTime createdAt;
 
@@ -20,7 +24,10 @@ public class Sale {
             Long id,
             String saleNo,
             List<SaleItem> items,
+            Money originalTotal,
             Money total,
+            PricingResult pricing,
+            Money finalPaymentAmount,
             SaleStatus status,
             LocalDateTime createdAt
     ) {
@@ -36,13 +43,26 @@ public class Sale {
         this.id = id;
         this.saleNo = saleNo;
         this.items = new ArrayList<>(items == null ? List.of() : items);
+        this.originalTotal = originalTotal == null ? Money.zero() : originalTotal;
         this.total = total == null ? Money.zero() : total;
+        this.pricing = pricing == null ? PricingResult.original(this.total) : pricing;
+        this.finalPaymentAmount = finalPaymentAmount;
         this.status = status;
         this.createdAt = createdAt;
     }
 
     public static Sale newSale(String saleNo, LocalDateTime createdAt) {
-        return new Sale(null, saleNo, List.of(), Money.zero(), SaleStatus.PENDING, createdAt);
+        return new Sale(
+                null,
+                saleNo,
+                List.of(),
+                Money.zero(),
+                Money.zero(),
+                PricingResult.original(Money.zero()),
+                null,
+                SaleStatus.PENDING,
+                createdAt
+        );
     }
 
     public static Sale restore(
@@ -53,7 +73,41 @@ public class Sale {
             SaleStatus status,
             LocalDateTime createdAt
     ) {
-        return new Sale(id, saleNo, items, total, status, createdAt);
+        return new Sale(
+                id,
+                saleNo,
+                items,
+                total,
+                total,
+                PricingResult.original(total),
+                status == SaleStatus.PAID ? total : null,
+                status,
+                createdAt
+        );
+    }
+
+    public static Sale restore(
+            Long id,
+            String saleNo,
+            List<SaleItem> items,
+            Money originalTotal,
+            Money total,
+            PricingResult pricing,
+            Money finalPaymentAmount,
+            SaleStatus status,
+            LocalDateTime createdAt
+    ) {
+        return new Sale(
+                id,
+                saleNo,
+                items,
+                originalTotal,
+                total,
+                pricing,
+                finalPaymentAmount,
+                status,
+                createdAt
+        );
     }
 
     public void addItem(SaleItem item) {
@@ -68,7 +122,10 @@ public class Sale {
                         existing -> existing.increaseQuantity(item.getQuantity()),
                         () -> items.add(item)
                 );
-        total = calculateTotal();
+        originalTotal = calculateTotal();
+        total = originalTotal;
+        pricing = PricingResult.original(originalTotal);
+        finalPaymentAmount = null;
     }
 
     public Money calculateTotal() {
@@ -82,8 +139,23 @@ public class Sale {
         if (items.isEmpty()) {
             throw new SaleDomainException("购物清单不能为空");
         }
-        total = calculateTotal();
+        originalTotal = calculateTotal();
+        total = originalTotal;
+        pricing = PricingResult.original(originalTotal);
+        finalPaymentAmount = null;
         status = SaleStatus.ENDED;
+    }
+
+    public void applyPricing(PricingResult result) {
+        requirePayable();
+        if (result == null) {
+            throw new SaleDomainException("优惠计算结果不能为空");
+        }
+        if (result.originalAmount().compareTo(originalTotal) != 0) {
+            throw new SaleDomainException("优惠计算使用的原始金额与订单不一致");
+        }
+        this.pricing = result;
+        this.total = result.finalAmount();
     }
 
     public Payment makePayment(Money cashTendered) {
@@ -120,6 +192,7 @@ public class Sale {
             throw new SaleDomainException("支付金额与销售单应付金额不一致");
         }
         status = SaleStatus.PAID;
+        finalPaymentAmount = payment.getAmount();
     }
 
     public void ensurePayable() {
@@ -159,6 +232,18 @@ public class Sale {
 
     public Money getTotal() {
         return total;
+    }
+
+    public Money getOriginalTotal() {
+        return originalTotal;
+    }
+
+    public PricingResult getPricing() {
+        return pricing;
+    }
+
+    public Money getFinalPaymentAmount() {
+        return finalPaymentAmount == null ? total : finalPaymentAmount;
     }
 
     public SaleStatus getStatus() {

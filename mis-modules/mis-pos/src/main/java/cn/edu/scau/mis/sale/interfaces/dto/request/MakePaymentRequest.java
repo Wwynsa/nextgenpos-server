@@ -14,6 +14,9 @@ public record MakePaymentRequest(
         @Schema(description = "实收现金（元）", example = "100.00")
         @DecimalMin(value = "0.00", message = "实收金额不能为负数")
         @Digits(integer = 8, fraction = 2, message = "实收金额最多8位整数和2位小数")
-        BigDecimal cashTendered
+        BigDecimal cashTendered,
+
+        @Schema(description = "选择的优惠策略编码；省略时按原价", example = "BEST_PRICE")
+        String pricingStrategyCode
 ) {
 }

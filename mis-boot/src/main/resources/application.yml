@@ -69,3 +69,10 @@ payment:
     merchant-private-key: ${WECHAT_PAY_MERCHANT_PRIVATE_KEY:}
     merchant-private-key-path: ${WECHAT_PAY_MERCHANT_PRIVATE_KEY_PATH:}
     notify-url: ${WECHAT_PAY_NOTIFY_URL:}
+
+pricing:
+  fixed-discount-rate: 0.90
+  full-reduction-threshold: 100.00
+  full-reduction-amount: 20.00
+  full-reduction-starts-on: 2026-12-01
+  full-reduction-ends-on: 2027-02-28

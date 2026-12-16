@@ -61,14 +61,24 @@ CREATE TABLE `sale`
 (
     `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     `sale_no`      VARCHAR(32)     NOT NULL COMMENT '业务单号，全局唯一',
-    `total_amount` DECIMAL(10, 2)  NOT NULL DEFAULT 0.00 COMMENT '销售总金额（元）',
+    `original_amount` DECIMAL(10, 2) NOT NULL DEFAULT 0.00 COMMENT '优惠前原始总金额（元）',
+    `total_amount` DECIMAL(10, 2)  NOT NULL DEFAULT 0.00 COMMENT '当前应付金额（优惠后金额，元）',
+    `pricing_strategy_code` VARCHAR(64) NOT NULL DEFAULT 'ORIGINAL' COMMENT '采用的定价策略编码',
+    `pricing_strategy_name` VARCHAR(128) NOT NULL DEFAULT '不使用优惠' COMMENT '采用的定价策略名称',
+    `discount_amount` DECIMAL(10, 2) NOT NULL DEFAULT 0.00 COMMENT '优惠金额（元）',
+    `discounted_amount` DECIMAL(10, 2) NOT NULL DEFAULT 0.00 COMMENT '优惠后总金额（元）',
+    `final_amount` DECIMAL(10, 2) NULL COMMENT '支付完成后的最终实际付款金额（元）',
     `status`       VARCHAR(16)     NOT NULL DEFAULT 'PENDING' COMMENT '销售状态：PENDING/ENDED/PAID',
     `created_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_sale_sale_no` (`sale_no`),
     KEY `idx_sale_created_at` (`created_at`),
     KEY `idx_sale_status_created_at` (`status`, `created_at`),
+    CONSTRAINT `chk_sale_original_amount` CHECK (`original_amount` >= 0),
     CONSTRAINT `chk_sale_total_amount` CHECK (`total_amount` >= 0),
+    CONSTRAINT `chk_sale_discount_amount` CHECK (`discount_amount` >= 0),
+    CONSTRAINT `chk_sale_discounted_amount` CHECK (`discounted_amount` >= 0),
+    CONSTRAINT `chk_sale_final_amount` CHECK (`final_amount` IS NULL OR `final_amount` >= 0),
     CONSTRAINT `chk_sale_status` CHECK (`status` IN ('PENDING', 'ENDED', 'PAID'))
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
