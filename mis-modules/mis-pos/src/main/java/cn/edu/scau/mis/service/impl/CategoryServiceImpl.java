@@ -6,6 +6,8 @@ import cn.edu.scau.mis.entity.Category;
 import cn.edu.scau.mis.mapper.CategoryMapper;
 import cn.edu.scau.mis.service.CategoryService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,6 +19,7 @@ public class CategoryServiceImpl implements CategoryService {
     private final CategoryMapper categoryMapper;
 
     @Override
+    @CacheEvict(cacheNames = "categoryList", allEntries = true)
     public Long create(CategoryDTO dto) {
         if (categoryMapper.selectByCode(dto.getCode()) != null) {
             throw new BusinessException(400, "分类编码已存在: " + dto.getCode());
@@ -32,6 +35,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @CacheEvict(cacheNames = "categoryList", allEntries = true)
     public void update(Long id, CategoryDTO dto) {
         Category exist = categoryMapper.selectById(id);
         if (exist == null) {
@@ -52,6 +56,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @CacheEvict(cacheNames = "categoryList", allEntries = true)
     public void delete(Long id) {
         if (categoryMapper.selectById(id) == null) {
             throw new BusinessException(404, "分类不存在: " + id);
@@ -73,6 +78,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @Cacheable(cacheNames = "categoryList")
     public List<Category> list(String code, String name, Integer status) {
         return categoryMapper.selectList(code, name, status);
     }

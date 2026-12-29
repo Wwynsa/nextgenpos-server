@@ -6,6 +6,7 @@ import cn.edu.scau.mis.dashboard.vo.CategorySalesVO;
 import cn.edu.scau.mis.dashboard.vo.MonthlySalesVO;
 import cn.edu.scau.mis.mapper.DashboardMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,12 +25,14 @@ public class DashboardService {
     private final DashboardMapper dashboardMapper;
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "dashboardCategorySales")
     public List<CategorySalesVO> categorySales(LocalDate startDate, LocalDate endDate) {
         DateRange range = normalizeRange(startDate, endDate);
         return dashboardMapper.sumSalesAmountByCategory(range.startTime(), range.endTime());
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "dashboardYearlySales")
     public List<MonthlySalesVO> yearlySales(Integer year) {
         int targetYear = year == null ? LocalDate.now().getYear() : year;
         if (targetYear < 2000 || targetYear > LocalDate.now().getYear() + 1) {
@@ -51,6 +54,7 @@ public class DashboardService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "dashboardMonthlyQuantity")
     public List<CategoryQuantityVO> monthlyCategoryQuantity(String month) {
         YearMonth targetMonth;
         try {
