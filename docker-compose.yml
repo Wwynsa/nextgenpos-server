@@ -51,6 +51,7 @@ services:
         MINIO_RELEASE: RELEASE.2025-10-15T17-29-55Z
         MC_RELEASE: RELEASE.2025-08-13T08-35-41Z
     image: mis-server/minio:RELEASE.2025-10-15T17-29-55Z
+    pull_policy: build
     container_name: mis-minio
     restart: unless-stopped
     environment:
@@ -65,6 +66,8 @@ services:
 
   minio-init:
     image: mis-server/minio:RELEASE.2025-10-15T17-29-55Z
+    # 复用 minio 服务刚构建出的本地镜像，禁止向公共仓库拉取这个自定义镜像。
+    pull_policy: never
     container_name: mis-minio-init
     depends_on:
       minio:
@@ -112,7 +115,7 @@ services:
       WECHAT_PAY_MODE: ${WECHAT_PAY_MODE:-mock}
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75.0}
     ports:
-      - "8080:8080"
+      - "${BACKEND_PORT:-8080}:8080"
 
   frontend:
     build:
@@ -126,7 +129,7 @@ services:
       backend:
         condition: service_started
     ports:
-      - "80:80"
+      - "${FRONTEND_PORT:-80}:80"
 
 volumes:
   mysql_data:
